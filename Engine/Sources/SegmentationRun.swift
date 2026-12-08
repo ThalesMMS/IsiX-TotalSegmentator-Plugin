@@ -123,11 +123,33 @@ public enum SegmentationRun {
             dimensionsXYZ: grid.dimensionsXYZ, spacingXYZ: grid.spacingXYZ, task: plan.task,
             profile: plan.profile.catalogName, catalog: library.catalog,
             bundle: { dataset in try bundle(dataset, in: models) })
-        return (required, MLXProcessMemory.current()?.availableBytes.map { Int(clamping: $0) })
+        return (required, availableBytes())
     }
 
-    /// Throws `insufficientMemory` when the run would not fit in what this process may still allocate. The engine
-    /// checks again before each model; this refuses before the volume is read.
+    /// What this process may still allocate, or nil when it cannot be told.
+    ///
+    /// iOS reports the process's own limit, which the engine reads. macOS reports none, so the engine's value is
+    /// nil there and a run was never refused, however large the series. On a Mac the bound is the GPU's: MLX keeps
+    /// its arrays in Metal buffers, and macOS keeps those within the device's recommended working set; past it
+    /// Metal pages them out or refuses them, and MLX fails to allocate. The process footprint counts those buffers
+    /// and the rest the process holds, the series included, so what is left is the working set less the footprint.
+    static func availableBytes() -> Int? {
+        let memory = MLXProcessMemory.current()
+        return availableBytes(reported: memory?.availableBytes, footprint: memory?.footprintBytes,
+                              workingSet: MTLCreateSystemDefaultDevice()?.recommendedMaxWorkingSetSize)
+    }
+
+    /// What is left: the limit the system `reported` for this process when it reports one, otherwise the GPU's
+    /// `workingSet` less the process `footprint`.
+    static func availableBytes(reported: UInt64?, footprint: UInt64?, workingSet: UInt64?) -> Int? {
+        if let reported { return Int(clamping: reported) }
+        guard let footprint, let workingSet, workingSet > 0 else { return nil }
+        return Int(clamping: workingSet > footprint ? workingSet - footprint : 0)
+    }
+
+    /// Throws `insufficientMemory` when the run would not fit in what this process may still allocate. This
+    /// refuses before the volume is read; the engine checks again before each model only where the system
+    /// reports a limit of the process, which macOS does not.
     public static func checkMemory(for plan: TaskPlan, grid: VolumeGrid, models: [Int: URL],
                                    library: ModelLibrary) throws {
         let (required, available) = try memory(for: plan, grid: grid, models: models, library: library)

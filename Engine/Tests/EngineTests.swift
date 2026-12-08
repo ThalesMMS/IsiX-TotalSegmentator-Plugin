@@ -227,4 +227,18 @@ func axial(_ count: Int, spacing: Double = 2.5, start: Double = 100) -> [SliceGe
         #expect(SegmentationFailure.classify(TSError.invalid("x")) == nil)
         #expect(SegmentationFailure.classify(SegmentationFailure.noAppleSiliconGPU) == .noAppleSiliconGPU)
     }
+
+    @Test func aMacLimitsARunToTheGPUWorkingSet() {
+        let gib: UInt64 = 1 << 30
+        // macOS reports no limit of its own: the working set less the footprint.
+        #expect(SegmentationRun.availableBytes(reported: nil, footprint: 3 * gib, workingSet: 16 * gib) == Int(13 * gib))
+        #expect(SegmentationRun.availableBytes(reported: nil, footprint: 17 * gib, workingSet: 16 * gib) == 0)
+        // A limit the system reports wins.
+        #expect(SegmentationRun.availableBytes(reported: 2 * gib, footprint: 3 * gib, workingSet: 16 * gib) == Int(2 * gib))
+        // Nothing known: no refusal.
+        #expect(SegmentationRun.availableBytes(reported: nil, footprint: nil, workingSet: 16 * gib) == nil)
+        #expect(SegmentationRun.availableBytes(reported: nil, footprint: 3 * gib, workingSet: nil) == nil)
+        // This Mac: a GPU and a footprint, so a value.
+        #expect(SegmentationRun.availableBytes() != nil)
+    }
 }
