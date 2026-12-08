@@ -10,7 +10,9 @@
 
 import AppKit
 import IsiXPluginKit
+#if arch(arm64)
 import TotalSegmentatorPluginEngine
+#endif
 
 private final class BundleToken {}
 
@@ -24,11 +26,23 @@ func L(_ key: String, _ arguments: any CVarArg...) -> String {
     String(format: L(key), arguments: arguments)
 }
 
-/// `bytes` as Finder writes a file size.
+/// `bytes` as Finder writes a file size, with a figure for nothing too ("0 KB", not "Zero KB").
 func size(_ bytes: Int64) -> String {
-    ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    let formatter = ByteCountFormatter()
+    formatter.countStyle = .file
+    formatter.allowsNonnumericFormatting = false
+    return formatter.string(fromByteCount: bytes)
 }
 
+/// `value` with the decimal separator of the user's region, as the sizes beside it have it.
+func number(_ value: Double) -> String {
+    let formatter = NumberFormatter()
+    formatter.numberStyle = .decimal
+    formatter.maximumFractionDigits = 1
+    return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+}
+
+#if arch(arm64)
 /// Why the plug-in refused a series or a run stopped, in a sentence the user can act on.
 enum PluginFailure: LocalizedError {
     case busy
@@ -116,6 +130,7 @@ enum PluginFailure: LocalizedError {
         return error.localizedDescription
     }
 }
+#endif
 
 /// Runs `body` from the main run loop rather than from a block of the main queue, so that a modal window it opens
 /// leaves the main queue free for the application while it is up.
@@ -138,6 +153,7 @@ func showMessage(_ title: String, _ text: String, style: NSAlert.Style = .inform
     }
 }
 
+#if arch(arm64)
 extension SliceGeometry {
     init(_ geometry: IsiXImageGeometry) {
         self.init(position: SIMD3(geometry.imagePosition.x, geometry.imagePosition.y, geometry.imagePosition.z),
@@ -147,3 +163,4 @@ extension SliceGeometry {
                   columnSpacing: geometry.columnSpacing, rowSpacing: geometry.rowSpacing)
     }
 }
+#endif

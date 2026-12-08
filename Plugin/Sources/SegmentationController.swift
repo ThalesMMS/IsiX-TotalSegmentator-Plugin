@@ -8,6 +8,8 @@
 //  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
 //  A PARTICULAR PURPOSE. See the GNU Lesser General Public License for details.
 
+// MLX runs only on Apple silicon: the x86_64 slice of the plug-in leaves this out (TotalSegmentatorPlugin).
+#if arch(arm64)
 import AppKit
 import IsiXPluginKit
 import TotalSegmentatorCore
@@ -236,3 +238,5 @@ final class SegmentationController {
         licenses?.present()
     }
 }
+
+#endif

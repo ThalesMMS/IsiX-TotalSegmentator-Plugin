@@ -10,7 +10,8 @@
 #  A PARTICULAR PURPOSE. See the GNU Lesser General Public License for details.
 """Build TotalSegmentator.isixplugin.
 
-    script/build.py [--configuration Release|Debug] [--sdk SDK] [--output build/Products] [--sign IDENTITY]
+    script/build.py [--configuration Release|Debug] [--sdk SDK] [--arch arm64|universal]
+                    [--output build/Products] [--build-dir build] [--sign IDENTITY] [--dsyms FOLDER]
 
 1. xcodebuild builds the engine (Package.swift: the plug-in's engine, the
    TotalSegmentator-Swift engine of the submodule, MLX and their dependencies)
@@ -24,9 +25,18 @@
    the strings of Plugin/Resources and the licence texts, and is signed (ad hoc
    by default) and checked as IsiX checks a plug-in before loading it.
 
-MLX runs only on Apple silicon: the plug-in is built for arm64 alone, and an
-IsiX running as x86_64 refuses it without loading it. The build needs Xcode
-with Swift 6.3 or later and its Metal toolchain
+MLX runs only on Apple silicon: the engine is built for arm64 alone. By default
+the plug-in is too, and an IsiX running as x86_64 refuses it without loading
+it. With --arch universal (the SDK must then carry IsiXPluginKit for x86_64),
+the executable gains an x86_64 slice compiled from the same sources without
+the engine, whose command says that TotalSegmentator needs Apple silicon (or
+that IsiX runs under Rosetta): what a universal IsiX carries.
+
+--dsyms compiles the plug-in's Swift with debug information and writes
+<FOLDER>/TotalSegmentator.isixplugin.dSYM, outside the bundle, for every slice.
+--build-dir is where the engine's build and the staging go (build/ by default).
+
+The build needs Xcode with Swift 6.3 or later and its Metal toolchain
 (`xcodebuild -downloadComponent MetalToolchain`).
 """
 from pathlib import Path
@@ -42,7 +52,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NAME = 'TotalSegmentator'
 MODULE = 'IsiXTotalSegmentator'
 SCHEME = 'IsiXTotalSegmentator'  # the scheme xcodebuild makes for the package
-TARGET = 'arm64-apple-macos15.0'
+MINIMUM_SYSTEM = '15.0'
 CORE_BUNDLE = 'TotalSegmentatorSwift_TotalSegmentatorCore.bundle'
 METAL_BUNDLE = 'mlx-swift_Cmlx.bundle'
 # The engine's objects, as xcodebuild leaves one per Swift package target in the products folder.
@@ -93,24 +103,59 @@ def build_engine(configuration, build):
     return products
 
 
-def compile_plugin(configuration, sdk, products, build, staging):
+def compile_plugin(configuration, sdk, products, build, staging, archs, debug):
+    """The bundle's executable: the arm64 slice links the engine; an x86_64 slice, when asked for, is the same
+    sources without it (TotalSegmentatorPlugin.swift says what it does there). Returns the executable and, with
+    `debug`, the dSYM swiftc made beside each slice: it holds the DWARF of the plug-in's objects, which swiftc
+    deletes once it has linked, and of the engine's."""
     checkouts = build / 'engine' / 'DerivedData' / 'SourcePackages' / 'checkouts'
     maps = sorted((build / 'engine' / 'Intermediates' / 'GeneratedModuleMaps').glob('*.modulemap'))
     includes = [checkouts / 'mlx-swift' / 'Source' / 'Cmlx' / 'include',
                 checkouts / 'swift-numerics' / 'Sources' / '_NumericsShims' / 'include']
     binary = staging / 'Contents' / 'MacOS' / MODULE
     binary.parent.mkdir(parents=True)
-    optimize = ['-O'] if configuration == 'Release' else ['-Onone', '-g']
-    run(['xcrun', 'swiftc', '-module-name', MODULE, '-parse-as-library', '-swift-version', '6', '-target', TARGET,
-         *optimize, '-F', sdk, '-framework', 'IsiXPluginKit', '-I', products,
-         *(flag for folder in includes for flag in ('-Xcc', f'-I{folder}')),
-         *(flag for module_map in maps for flag in ('-Xcc', f'-fmodule-map-file={module_map}')),
-         '-Xlinker', '-bundle', '-Xlinker', '-dead_strip',
-         '-Xlinker', '-exported_symbols_list', '-Xlinker', ROOT / 'Config' / 'Exports.exp',
-         '-lc++', '-framework', 'Metal', '-framework', 'Accelerate', '-framework', 'AppKit',
-         '-o', binary, *sorted((ROOT / 'Plugin' / 'Sources').glob('*.swift')),
-         *(products / f'{name}.o' for name in OBJECTS)], 1800)
-    return binary
+    optimize = ['-O'] if configuration == 'Release' else ['-Onone']
+    symbols = ['-g'] if debug or configuration != 'Release' else []
+    slices = []
+    for arch in archs:
+        output = build / 'slices' / f'{MODULE}-{arch}'
+        if Path(f'{output}.dSYM').exists():
+            shutil.rmtree(f'{output}.dSYM')
+        output.parent.mkdir(parents=True, exist_ok=True)
+        engine = []
+        if arch == 'arm64':
+            engine = ['-I', products, *(flag for folder in includes for flag in ('-Xcc', f'-I{folder}')),
+                      *(flag for module_map in maps for flag in ('-Xcc', f'-fmodule-map-file={module_map}')),
+                      '-lc++', '-framework', 'Metal', '-framework', 'Accelerate',
+                      *(products / f'{name}.o' for name in OBJECTS)]
+        run(['xcrun', 'swiftc', '-module-name', MODULE, '-parse-as-library', '-swift-version', '6',
+             '-target', f'{arch}-apple-macos{MINIMUM_SYSTEM}', *optimize, *symbols,
+             '-F', sdk, '-framework', 'IsiXPluginKit', '-framework', 'AppKit',
+             '-Xlinker', '-bundle', '-Xlinker', '-dead_strip',
+             '-Xlinker', '-exported_symbols_list', '-Xlinker', ROOT / 'Config' / 'Exports.exp',
+             '-o', output, *sorted((ROOT / 'Plugin' / 'Sources').glob('*.swift')), *engine], 1800)
+        slices.append(output)
+    run(['xcrun', 'lipo', '-create', *slices, '-output', binary], 300)
+    dsyms = [Path(f'{path}.dSYM') for path in slices]
+    if debug and not all(dsym.is_dir() for dsym in dsyms):
+        fail(f'swiftc -g left no dSYM beside {[str(path) for path in slices]}')
+    return binary, dsyms if debug else []
+
+
+def write_dsym(slices, folder):
+    """The debug symbols of every slice, as <folder>/<bundle>.dSYM, outside the bundle: the dSYM of the first
+    slice, its DWARF replaced by the DWARF of all of them."""
+    target = Path(folder).resolve() / f'{NAME}.isixplugin.dSYM'
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        shutil.rmtree(target)
+    shutil.copytree(slices[0], target)
+    dwarf = target / 'Contents' / 'Resources' / 'DWARF'
+    for item in dwarf.iterdir():
+        item.unlink()
+    parts = [next((dsym / 'Contents' / 'Resources' / 'DWARF').iterdir()) for dsym in slices]
+    run(['xcrun', 'lipo', '-create', *parts, '-output', dwarf / MODULE], 300)
+    return target
 
 
 def license_texts(build, resources):
@@ -157,25 +202,28 @@ def assemble(binary, products, staging, build):
     license_texts(build, resources)
 
 
-def check(bundle):
-    """What IsiX checks before it loads a plug-in, and what this one must be."""
+def check(bundle, archs):
+    """What IsiX checks before it loads a plug-in, and what this one must be, slice by slice."""
     binary = bundle / 'Contents' / 'MacOS' / MODULE
-    archs = subprocess.run(['lipo', '-archs', binary], capture_output=True, text=True, timeout=60).stdout.split()
-    if archs != ['arm64']:
-        fail(f'the executable is {archs}, not arm64 alone')
-    linked = subprocess.run(['otool', '-L', binary], capture_output=True, text=True, timeout=60).stdout.splitlines()[1:]
-    foreign = [line.strip() for line in linked
-               if not line.strip().startswith(('/usr/lib/', '/System/Library/', '@rpath/IsiXPluginKit.framework/'))]
-    if foreign:
-        fail(f'the executable links libraries IsiX does not provide: {foreign}')
-    if not any('@rpath/IsiXPluginKit.framework/' in line for line in linked):
-        fail('the executable does not link IsiXPluginKit')
+    found = subprocess.run(['lipo', '-archs', binary], capture_output=True, text=True, timeout=60).stdout.split()
+    if sorted(found) != sorted(archs):
+        fail(f'the executable is {found}, not {archs}')
+    for arch in archs:
+        linked = subprocess.run(['otool', '-arch', arch, '-L', binary], capture_output=True, text=True,
+                                timeout=60).stdout.splitlines()[1:]
+        foreign = [line.strip() for line in linked
+                   if not line.strip().startswith(('/usr/lib/', '/System/Library/', '@rpath/IsiXPluginKit.framework/'))]
+        if foreign:
+            fail(f'the {arch} slice links libraries IsiX does not provide: {foreign}')
+        if not any('@rpath/IsiXPluginKit.framework/' in line for line in linked):
+            fail(f'the {arch} slice does not link IsiXPluginKit')
+        exported = subprocess.run(['nm', '-arch', arch, '-gU', binary], capture_output=True, text=True,
+                                  timeout=120).stdout.split('\n')
+        exported = [line for line in exported if line.strip() and not line.split()[-1].startswith('__mh_')]
+        if exported:
+            fail(f'the {arch} slice exports {len(exported)} symbols, for example {exported[:3]}')
     if list(bundle.rglob('IsiXPluginKit.framework')):
         fail('the bundle carries a copy of IsiXPluginKit')
-    exported = subprocess.run(['nm', '-gU', binary], capture_output=True, text=True, timeout=120).stdout.split('\n')
-    exported = [line for line in exported if line.strip() and not line.split()[-1].startswith('__mh_')]
-    if exported:
-        fail(f'the executable exports {len(exported)} symbols, for example {exported[:3]}')
     run(['codesign', '--verify', '--strict', '--deep', bundle], 300)
 
 
@@ -183,22 +231,34 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--configuration', choices=['Release', 'Debug'], default='Release')
     parser.add_argument('--sdk', type=Path, default=ROOT / 'SDK', help='the folder of IsiXPluginKit.framework')
+    parser.add_argument('--arch', choices=['arm64', 'universal'], default='arm64',
+                        help='universal adds an x86_64 slice without the engine')
     parser.add_argument('--output', type=Path, default=ROOT / 'build' / 'Products')
+    parser.add_argument('--build-dir', type=Path, default=ROOT / 'build', help='the engine\'s build and the staging')
     parser.add_argument('--sign', default='-', help='a signing identity; ad hoc by default')
+    parser.add_argument('--dsyms', type=Path, metavar='FOLDER', help='write the debug symbols there')
     args = parser.parse_args()
     sdk = args.sdk.resolve()
     if not (sdk / 'IsiXPluginKit.framework').is_dir():
         fail(f'no IsiXPluginKit.framework in {sdk}')
+    archs = ['arm64', 'x86_64'] if args.arch == 'universal' else ['arm64']
+    interfaces = sdk / 'IsiXPluginKit.framework' / 'Modules' / 'IsiXPluginKit.swiftmodule'
+    missing = [arch for arch in archs if not (interfaces / f'{arch}-apple-macos.swiftinterface').is_file()]
+    if missing:
+        fail(f'the IsiXPluginKit of {sdk} has no interface for {", ".join(missing)}')
     check_toolchain()
-    build = ROOT / 'build'
+    build = args.build_dir.resolve()
     products = build_engine(args.configuration, build)
     staging = build / 'staging' / f'{NAME}.isixplugin'
     if staging.exists():
         shutil.rmtree(staging)
-    binary = compile_plugin(args.configuration, sdk, products, build, staging)
+    binary, slice_dsyms = compile_plugin(args.configuration, sdk, products, build, staging, archs,
+                                         debug=bool(args.dsyms))
+    if args.dsyms:
+        write_dsym(slice_dsyms, args.dsyms)
     assemble(binary, products, staging, build)
     run(['codesign', '--force', '--sign', args.sign, '--timestamp=none', staging], 300)
-    check(staging)
+    check(staging, archs)
     output = args.output.resolve() / f'{NAME}.isixplugin'
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists():

@@ -8,6 +8,8 @@
 //  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
 //  A PARTICULAR PURPOSE. See the GNU Lesser General Public License for details.
 
+// MLX runs only on Apple silicon: the x86_64 slice of the plug-in leaves this out (TotalSegmentatorPlugin).
+#if arch(arm64)
 import AppKit
 import TotalSegmentatorPluginEngine
 
@@ -82,7 +84,7 @@ final class Chooser: NSObject {
                 ?? L("The model of this resolution is not offered for download yet.")
         } else if plan.needsDownload {
             button.title = L("Download %@ and Segment", size(plan.downloadBytes))
-            status.stringValue = L("Downloads %@ from github.com/ThalesMMS/TotalSegmentator-MLX the first time. The models then stay on this Mac; the images never leave it.",
+            status.stringValue = L("Downloads %@ of models from github.com/ThalesMMS/TotalSegmentator-MLX, once: they then stay on this Mac. The images never leave it.",
                                    size(plan.downloadBytes))
         } else {
             button.title = L("Segment")
@@ -93,8 +95,11 @@ final class Chooser: NSObject {
     static func title(of plan: TaskPlan) -> String {
         let count = plan.datasets.count
         return switch plan.profile {
-        case .standard: count == 1 ? L("Standard: 1.5 mm, one model") : L("Standard: 1.5 mm, %d models", count)
-        case .fast: count == 1 ? L("Fast: 3 mm, one model") : L("Fast: 3 mm, %d models", count)
+        case .standard: count == 1 ? L("Standard: %@ mm, one model", number(1.5))
+                                   : L("Standard: %@ mm, %d models", number(1.5), count)
+        case .fast: count == 1 ? L("Fast: %@ mm, one model", number(3)) : L("Fast: %@ mm, %d models", number(3), count)
         }
     }
 }
+
+#endif

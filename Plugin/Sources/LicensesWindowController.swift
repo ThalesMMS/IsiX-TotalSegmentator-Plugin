@@ -8,6 +8,8 @@
 //  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
 //  A PARTICULAR PURPOSE. See the GNU Lesser General Public License for details.
 
+// MLX runs only on Apple silicon: the x86_64 slice of the plug-in leaves this out (TotalSegmentatorPlugin).
+#if arch(arm64)
 import AppKit
 import TotalSegmentatorPluginEngine
 
@@ -65,14 +67,20 @@ final class LicensesWindowController: NSWindowController {
         removeButton.bezelStyle = .rounded
         removeButton.target = self
         removeButton.action = #selector(removeModels(_:))
-        models.lineBreakMode = .byTruncatingMiddle
+        // The folder of the models on a line of its own, wrapped rather than cut: the path is what the user
+        // looks for in the Finder.
         models.textColor = .secondaryLabelColor
+        models.lineBreakMode = .byCharWrapping
+        models.maximumNumberOfLines = 0
+        models.isSelectable = true
         models.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let buttons = NSStackView(views: [models, show, removeButton])
+        let spacer = NSView()
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let buttons = NSStackView(views: [spacer, show, removeButton])
         buttons.orientation = .horizontal
         buttons.spacing = 8
 
-        let content = NSStackView(views: [scroll, buttons])
+        let content = NSStackView(views: [scroll, models, buttons])
         content.orientation = .vertical
         content.spacing = 12
         content.edgeInsets = NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
@@ -85,7 +93,11 @@ final class LicensesWindowController: NSWindowController {
             content.topAnchor.constraint(equalTo: view.topAnchor),
             content.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             scroll.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 16),
-            scroll.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16)
+            scroll.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
+            models.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 16),
+            models.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
+            buttons.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 16),
+            buttons.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16)
         ])
         window.contentView = view
     }
@@ -98,13 +110,18 @@ final class LicensesWindowController: NSWindowController {
         if let folder, let notice = try? String(contentsOf: folder.appendingPathComponent("NOTICE.txt"), encoding: .utf8) {
             parts.append(notice)
         }
-        if let folder, let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil) {
-            let texts = files.compactMap { $0 as? URL }
-                .filter { $0.pathExtension == "txt" && $0.lastPathComponent != "NOTICE.txt" }
-                .sorted { $0.path < $1.path }
-            for file in texts {
+        if let folder = folder?.resolvingSymlinksInPath(),
+           let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil) {
+            // Named by their path in the folder, such as TotalSegmentator-Swift/NOTICE.txt. The enumerator may
+            // give the folder's path through /private when the bundle is reached through /var or /tmp: the path
+            // is taken past as many components as the folder's resolved path has.
+            let depth = folder.pathComponents.count
+            let texts = files.compactMap { ($0 as? URL)?.resolvingSymlinksInPath() }
+                .map { ($0, $0.pathComponents.dropFirst(depth).joined(separator: "/")) }
+                .filter { $0.0.pathExtension == "txt" && $0.1 != "NOTICE.txt" }
+                .sorted { $0.1 < $1.1 }
+            for (file, name) in texts {
                 guard let body = try? String(contentsOf: file, encoding: .utf8) else { continue }
-                let name = file.path.replacingOccurrences(of: folder.path + "/", with: "")
                 parts.append("==== \(name) ====\n\n\(body)")
             }
         }
@@ -165,3 +182,5 @@ final class LicensesWindowController: NSWindowController {
         }
     }
 }
+
+#endif

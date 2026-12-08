@@ -9,22 +9,23 @@ is laid over the series as a mask, in the 2D viewer and in the MPR planes, and s
 
 ## Requirements
 
-- A Mac with Apple silicon. MLX runs only there: the plug-in is built for `arm64` alone, and IsiX running on an
-  Intel Mac, or under Rosetta, refuses it without loading it.
+- A Mac with Apple silicon. MLX runs only there. The default build is `arm64` alone, and IsiX running on an Intel
+  Mac, or under Rosetta, refuses it without loading it; a universal build (`--arch universal`) loads there, and its
+  command says why it cannot segment.
 - macOS 15 or later.
 - IsiX DICOM Viewer after 6.1.2: the plug-in reads the viewer's volume and lays masks over it (capabilities
   `viewer.volume`, `viewer.mask` and `dicom.seg` of IsiXPluginKit API 1). An earlier IsiX refuses it and its Plugins
   window says which capability it lacks.
-- About 2 to 3 GB of free memory while it runs, and 300 MB of disk for the models of the standard resolution.
+- About 2 to 3 GB of free memory while it runs, and 320 MB of disk for the models of the standard resolution.
 
 ## Use
 
-Open a CT series and choose **ROI › TotalSegmentator…**. The plug-in checks the series first: a CT whose slices
+Open a CT series and choose **Plugins › ROI Tools › TotalSegmentator…**. The plug-in checks the series first: a CT whose slices
 are parallel and evenly spaced. Then it offers the resolutions:
 
 | Resolution | Models | Download |
 | --- | --- | --- |
-| Standard, 1.5 mm | 5 | 298 MB |
+| Standard, 1.5 mm | 5 | 312 MB |
 | Fast, 3 mm | 1 | not offered yet |
 
 Nothing is downloaded until you click **Download … and Segment**. The models come from the releases of
@@ -36,7 +37,7 @@ The run is listed in IsiX's Activity window, with its progress, and can be cance
 structures found are laid over the series (one colour each, with their names) and saved as a segmentation series
 of the study, named *TotalSegmentator (experimental)*.
 
-**Plug-ins › TotalSegmentator Licenses and Models…** shows the licences of the plug-in, of what it links and of
+**Plugins › Others › TotalSegmentator Licenses and Models…** shows the licences of the plug-in, of what it links and of
 the downloaded models, where the models are, and deletes them.
 
 The models are kept in `~/Library/Application Support/IsiX/TotalSegmentator/Models` (in the application's
@@ -58,6 +59,10 @@ library), compiles `Plugin/Sources` against the IsiXPluginKit SDK in `SDK/`, lin
 plug-in's executable, and puts MLX's Metal library in `Contents/Resources/mlx.metallib`. The plug-in exports no
 symbol and carries no copy of IsiXPluginKit. The bundle is signed ad hoc, which is enough on the Mac that built it;
 `--sign` takes another identity.
+
+`--arch universal` adds an `x86_64` slice compiled from the same sources without the engine, for an IsiX that is
+itself universal; it needs an SDK whose IsiXPluginKit has `x86_64` (`--sdk`). `--dsyms FOLDER` writes the debug
+symbols of every slice there, outside the bundle.
 
 To install, copy `TotalSegmentator.isixplugin` into `~/Library/Application Support/IsiX/Plugins/` and restart IsiX.
 

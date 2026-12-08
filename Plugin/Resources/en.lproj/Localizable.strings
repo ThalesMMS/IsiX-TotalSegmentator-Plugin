@@ -3,9 +3,9 @@
 "%d models, %@, in %@" = "%d models, %@, in %@";
 "%d structures segmented in %@ and laid over the series, but the segmentation series could not be saved: %@" = "%d structures segmented in %@ and laid over the series, but the segmentation series could not be saved: %@";
 "%d structures segmented in %@. They are laid over the series and saved as a segmentation series of the study. The result is experimental: check it before you use it." = "%d structures segmented in %@. They are laid over the series and saved as a segmentation series of the study. The result is experimental: check it before you use it.";
-"A TotalSegmentator segmentation is already running. Wait for it to end, or cancel it in the Activity window." = "A TotalSegmentator segmentation is already running. Wait for it to end, or cancel it in the Activity window.";
 "A downloaded file (%@) did not match the catalog and was deleted. Try again." = "A downloaded file (%@) did not match the catalog and was deleted. Try again.";
 "A segmentation is running with these models. Delete them after it ends." = "A segmentation is running with these models. Delete them after it ends.";
+"A TotalSegmentator segmentation is already running. Wait for it to end, or cancel it in the Activity window." = "A TotalSegmentator segmentation is already running. Wait for it to end, or cancel it in the Activity window.";
 "Cancel" = "Cancel";
 "Delete" = "Delete";
 "Delete Downloaded Models…" = "Delete Downloaded Models…";
@@ -13,9 +13,10 @@
 "Download %@ and Segment" = "Download %@ and Segment";
 "Downloading the models: %@ of %@" = "Downloading the models: %@ of %@";
 "Downloading the models…" = "Downloading the models…";
-"Downloads %@ from github.com/ThalesMMS/TotalSegmentator-MLX the first time. The models then stay on this Mac; the images never leave it." = "Downloads %@ from github.com/ThalesMMS/TotalSegmentator-MLX the first time. The models then stay on this Mac; the images never leave it.";
-"Fast: 3 mm, %d models" = "Fast: 3 mm, %d models";
-"Fast: 3 mm, one model" = "Fast: 3 mm, one model";
+"Downloads %@ of models from github.com/ThalesMMS/TotalSegmentator-MLX, once: they then stay on this Mac. The images never leave it." = "Downloads %@ of models from github.com/ThalesMMS/TotalSegmentator-MLX, once: they then stay on this Mac. The images never leave it.";
+"Fast: %@ mm, %d models" = "Fast: %@ mm, %d models";
+"Fast: %@ mm, one model" = "Fast: %@ mm, one model";
+"IsiX is running under Rosetta, and TotalSegmentator runs only on Apple silicon. Quit IsiX, turn off “Open using Rosetta” in its Get Info window in the Finder, and open it again." = "IsiX is running under Rosetta, and TotalSegmentator runs only on Apple silicon. Quit IsiX, turn off “Open using Rosetta” in its Get Info window in the Finder, and open it again.";
 "Licenses and Models…" = "Licenses and Models…";
 "Model" = "Model";
 "Model %d of %d: loading the weights" = "Model %d of %d: loading the weights";
@@ -32,8 +33,8 @@
 "Segment" = "Segment";
 "Segments %d structures of this CT on this Mac's GPU. The result is laid over the series as a mask and saved as a segmentation series of the study. It is experimental and is not meant for diagnosis." = "Segments %d structures of this CT on this Mac's GPU. The result is laid over the series as a mask and saved as a segmentation series of the study. It is experimental and is not meant for diagnosis.";
 "Show Models in Finder" = "Show Models in Finder";
-"Standard: 1.5 mm, %d models" = "Standard: 1.5 mm, %d models";
-"Standard: 1.5 mm, one model" = "Standard: 1.5 mm, one model";
+"Standard: %@ mm, %d models" = "Standard: %@ mm, %d models";
+"Standard: %@ mm, one model" = "Standard: %@ mm, one model";
 "The images of the series are not all parallel and of one pixel spacing. Open a series of one acquisition, without localizers or reformats." = "The images of the series are not all parallel and of one pixel spacing. Open a series of one acquisition, without localizers or reformats.";
 "The images of the series have no usable orientation." = "The images of the series have no usable orientation.";
 "The model of this resolution is not offered for download yet." = "The model of this resolution is not offered for download yet.";
@@ -56,9 +57,10 @@
 "TotalSegmentator (experimental)" = "TotalSegmentator (experimental)";
 "TotalSegmentator Licenses and Models" = "TotalSegmentator Licenses and Models";
 "TotalSegmentator Licenses and Models…" = "TotalSegmentator Licenses and Models…";
+"TotalSegmentator needs a Mac with Apple silicon (M1 or later): its models run on that GPU." = "TotalSegmentator needs a Mac with Apple silicon (M1 or later): its models run on that GPU.";
 "TotalSegmentator needs a Mac with Apple silicon." = "TotalSegmentator needs a Mac with Apple silicon.";
+"TotalSegmentator segments a volume: this series has a single image." = "TotalSegmentator segments a volume: this series has a single image.";
 "TotalSegmentator segments CT series. This series has no modality." = "TotalSegmentator segments CT series. This series has no modality.";
 "TotalSegmentator segments CT series. This series is %@." = "TotalSegmentator segments CT series. This series is %@.";
-"TotalSegmentator segments a volume: this series has a single image." = "TotalSegmentator segments a volume: this series has a single image.";
 "TotalSegmentator, fast (experimental)" = "TotalSegmentator, fast (experimental)";
 "TotalSegmentator…" = "TotalSegmentator…";
