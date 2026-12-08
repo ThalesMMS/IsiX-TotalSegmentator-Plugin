@@ -16,7 +16,7 @@ is laid over the series as a mask, in the 2D viewer and in the MPR planes, and s
 - IsiX DICOM Viewer after 6.1.2: the plug-in reads the viewer's volume and lays masks over it (capabilities
   `viewer.volume`, `viewer.mask` and `dicom.seg` of IsiXPluginKit API 1). An earlier IsiX refuses it and its Plugins
   window says which capability it lacks.
-- About 2 to 3 GB of free memory while it runs, and 320 MB of disk for the models of the standard resolution.
+- About 2 to 3 GB of free memory while it runs, and 320 MB of disk for the models of the standard resolution (35 MB for the fast one).
 
 ## Use
 
@@ -26,7 +26,7 @@ are parallel and evenly spaced. Then it offers the resolutions:
 | Resolution | Models | Download |
 | --- | --- | --- |
 | Standard, 1.5 mm | 5 | 312 MB |
-| Fast, 3 mm | 1 | not offered yet |
+| Fast, 3 mm | 1 | 33 MB |
 
 Nothing is downloaded until you click **Download … and Segment**. The models come from the releases of
 [TotalSegmentator-MLX](https://github.com/ThalesMMS/TotalSegmentator-MLX), one file range at a time; every file is
