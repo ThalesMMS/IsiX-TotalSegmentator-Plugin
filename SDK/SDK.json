@@ -1,0 +1,20 @@
+{
+  "name": "IsiXPluginKit",
+  "apiVersion": 1,
+  "kitVersion": "1.0.0",
+  "revision": "IsiXPluginKit of IsiX DICOM Viewer after 6.1.2, not released yet",
+  "configuration": "Release",
+  "architectures": [
+    "arm64"
+  ],
+  "interfaces": [
+    "arm64-apple-macos.swiftinterface"
+  ],
+  "minimumSystem": "15.0",
+  "compiler": "Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)",
+  "installName": "@rpath/IsiXPluginKit.framework/Versions/A/IsiXPluginKit",
+  "binarySHA256": "7ad9ad8988ed1074f37c1be80e22d49015864193883613e972d3da65d55cff99",
+  "interfaceSHA256": {
+    "arm64-apple-macos.swiftinterface": "f51fc5cd7f32984a8efb682198454802e5a28f731c2b069b19bff9a8609f1ff4"
+  }
+}

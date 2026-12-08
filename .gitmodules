@@ -1,0 +1,3 @@
+[submodule "Vendor/TotalSegmentator-Swift"]
+	path = Vendor/TotalSegmentator-Swift
+	url = https://github.com/ThalesMMS/TotalSegmentator-Swift.git

@@ -1,0 +1,45 @@
+IsiX TotalSegmentator — notices
+===============================
+
+IsiX TotalSegmentator, Copyright (C) 2026 Thales Matheus Mendonça Santos, is
+distributed under the GNU Lesser General Public License, version 3
+(LGPL-3.0-only). It is experimental software: its results are not validated
+for clinical use and are not meant for diagnosis.
+
+Components linked into the plug-in
+----------------------------------
+
+- TotalSegmentator-Swift (TotalSegmentatorCore, TotalSegmentatorMLX,
+  TotalSegmentatorMLXPipeline), Copyright 2026 Thales Matheus Mendonça Santos,
+  Apache License 2.0, at the revision of the submodule
+  Vendor/TotalSegmentator-Swift. It runs the TotalSegmentator models with MLX,
+  following TotalSegmentator (Jakob Wasserthal and contributors, Apache
+  License 2.0) and nnU-Net (MIC-DKFZ and contributors, Apache License 2.0).
+  Its LICENSE and NOTICE travel with the plug-in.
+- mlx-swift 0.32.3, Copyright (c) 2023 ml-explore, MIT License, and the MLX
+  library it carries, Copyright (c) 2023 Apple Inc., MIT License.
+- swift-numerics 1.1.1, Copyright Apple Inc. and the Swift Numerics project
+  authors, Apache License 2.0 with the Runtime Library Exception.
+
+IsiXPluginKit, Copyright (c) 2026 Thales Matheus M Santos (ThalesMMS), LGPL
+version 3, is linked dynamically from the application at run time; the plug-in
+carries no copy of it. SDK/ holds the copy the plug-in compiles against.
+
+Models
+------
+
+The plug-in carries no model weights. The models are downloaded, the first
+time they are needed and only after the user confirms, from the releases of
+https://github.com/ThalesMMS/TotalSegmentator-MLX: the weights of the
+TotalSegmentator tasks with open licences, converted to MLX. Each model
+arrives with LICENSE-TotalSegmentator.txt and NOTICE.txt, which the plug-in
+shows in its Licenses and Models window. Every file is checked against the
+size and SHA-256 of the catalog compiled into the plug-in before it is used.
+
+If you use the results in research, cite TotalSegmentator:
+Wasserthal J, Breit H-C, Meyer MT, et al. TotalSegmentator: Robust
+Segmentation of 104 Anatomic Structures in CT Images. Radiology: Artificial
+Intelligence 2023;5(5):e230024.
+
+The licence texts of every component are in Contents/Resources/Licenses of
+the plug-in.
